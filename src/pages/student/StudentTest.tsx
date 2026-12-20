@@ -6,11 +6,16 @@ import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { supabase } from "@/integrations/supabase/client"
 import { AnimatePresence, motion } from "framer-motion"
-import { ChevronLeft, ChevronRight, Clock } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { ChevronLeft, ChevronRight, Clock, Maximize } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
+import { ThemeToggle } from "@/components/ThemeToggle"
+import { fullscreenSupported, useExamGuard } from "@/hooks/useExamGuard"
+
+// Nechta qoidabuzarlikka ruxsat: 0 = birinchisidayoq test yakunlanadi, 1 = bitta ogohlantirish beriladi
+const MAX_WARNINGS = 0
 
 interface Question { id: string; text: string; options: string[]; correct_index: number; position: number }
 interface SessionData { firstName: string; lastName: string; groupId: string; groupName: string; testId: string }
@@ -26,13 +31,16 @@ const StudentTest = () => {
   const [secondsLeft, setSecondsLeft] = useState(0)
   const [startedAt] = useState(Date.now())
   const [loading, setLoading] = useState(true)
+  const [fsReady, setFsReady] = useState(() => !fullscreenSupported() || !!document.fullscreenElement)
+  const submittedRef = useRef(false)
   const session: SessionData | null = useMemo(() => {
     const raw = sessionStorage.getItem("studentSession")
     return raw ? JSON.parse(raw) : null
   }, [])
 
-  const submit = useCallback(async () => {
-    if (!test) return
+  const submit = useCallback(async (violationReason?: string) => {
+    if (!test || submittedRef.current) return
+    submittedRef.current = true // ikki marta yuborilishining oldini oladi
     const totalQuestions = questions.length
     let correct = 0
     const answerLog = questions.map((q) => {
@@ -70,11 +78,15 @@ const StudentTest = () => {
       .single()
 
     if (error) {
+      submittedRef.current = false
       toast.error(error.message)
       return
     }
     sessionStorage.setItem("lastResult", JSON.stringify(data))
     sessionStorage.removeItem("studentSession")
+    if (violationReason) sessionStorage.setItem("finishReason", violationReason)
+    else sessionStorage.removeItem("finishReason")
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
     navigate(`/student/result/${data.id}`)
 
   }, [test, questions, answers, session, startedAt, navigate])
@@ -111,6 +123,33 @@ const StudentTest = () => {
     }
   }, [secondsLeft, test, questions.length, submit])
 
+  const submitRef = useRef(submit)
+  submitRef.current = submit
+
+  useExamGuard({
+    active: !!test && questions.length > 0 && fsReady,
+    maxWarnings: MAX_WARNINGS,
+    onWarning: (reason, warningsLeft) => {
+      if (submittedRef.current) return
+      toast.warning(`Ogohlantirish: ${reason}. Yana ${warningsLeft} marta takrorlansa, test yakunlanadi.`)
+      if (fullscreenSupported() && !document.fullscreenElement) setFsReady(false)
+    },
+    onViolation: (reason) => {
+      if (submittedRef.current) return
+      toast.error(`Test avtomatik yakunlandi: ${reason}`)
+      submitRef.current(reason)
+    },
+  })
+
+  const enterFullscreen = async () => {
+    try {
+      await document.documentElement.requestFullscreen()
+      setFsReady(true)
+    } catch {
+      toast.error("To'liq ekran rejimini yoqib bo'lmadi")
+    }
+  }
+
   if (loading) return <div className="min-h-screen flex items-center justify-center">{t("common.loading")}</div>
   if (!test || questions.length === 0) return <div className="min-h-screen flex items-center justify-center">No questions</div>
 
@@ -121,20 +160,32 @@ const StudentTest = () => {
   const secs = (secondsLeft % 60).toString().padStart(2, "0")
   const timeWarning = secondsLeft < 60
 
-  console.log("TEST:", test)
-  console.log("SESSION:", session)
-
   return (
     <div className="min-h-screen gradient-subtle">
+      {!fsReady && (
+        <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-6">
+          <Card className="p-8 max-w-md text-center space-y-4 shadow-elegant">
+            <Maximize className="h-10 w-10 mx-auto text-primary" />
+            <h2 className="text-xl font-semibold">To'liq ekran rejimi talab qilinadi</h2>
+            <p className="text-sm text-muted-foreground">
+              Test davomida to'liq ekranda qoling va boshqa tab yoki oynaga o'tmang. Aks holda test avtomatik yakunlanadi.
+            </p>
+            <Button size="lg" className="w-full" onClick={enterFullscreen}>Davom etish</Button>
+          </Card>
+        </div>
+      )}
       <header className="border-b bg-card/80 backdrop-blur sticky top-0 z-10">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="font-semibold truncate">{test.title}</h1>
             <p className="text-xs text-muted-foreground">{session!.firstName} {session!.lastName}</p>
           </div>
-          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono font-semibold ${timeWarning ? "bg-destructive/10 text-destructive animate-pulse" : "bg-accent text-accent-foreground"}`}>
-            <Clock className="h-4 w-4" />
-            {mins}:{secs}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono font-semibold ${timeWarning ? "bg-destructive/10 text-destructive animate-pulse" : "bg-accent text-accent-foreground"}`}>
+              <Clock className="h-4 w-4" />
+              {mins}:{secs}
+            </div>
           </div>
         </div>
         <div className="container mx-auto px-4 pb-3">
@@ -200,7 +251,7 @@ const StudentTest = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-                  <AlertDialogAction onClick={submit}>{t("common.confirm")}</AlertDialogAction>
+                  <AlertDialogAction onClick={() => submit()}>{t("common.confirm")}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

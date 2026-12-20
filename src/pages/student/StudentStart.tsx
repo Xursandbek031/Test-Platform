@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, GraduationCap, Play } from "lucide-react";
 import { LangSwitcher } from "@/components/LangSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "sonner";
 
 const schema = z.object({
@@ -42,7 +43,7 @@ const StudentStart = () => {
     })();
   }, []);
 
-  const handleStart = (e: React.FormEvent) => {
+  const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = schema.safeParse({ firstName, lastName, groupId, testId });
     if (!parsed.success) {
@@ -50,6 +51,15 @@ const StudentStart = () => {
       return;
     }
     setSubmitting(true);
+
+    // To'liq ekran: faqat foydalanuvchi bosgan tugma ichida ruxsat beriladi
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch {
+      // rad etilsa yoki qo'llanmasa (masalan iPhone Safari), test sahifasida qayta so'raladi
+    }
+    sessionStorage.removeItem("finishReason");
+
     const group = groups.find((g) => g.id === groupId);
     sessionStorage.setItem(
       "studentSession",
@@ -70,7 +80,7 @@ const StudentStart = () => {
         <Link to="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-smooth">
           <ArrowLeft className="h-4 w-4" /> {t("common.back")}
         </Link>
-        <LangSwitcher />
+        <div className="flex items-center gap-1"><ThemeToggle /><LangSwitcher /></div>
       </header>
 
       <main className="container mx-auto px-6 py-8 max-w-md">

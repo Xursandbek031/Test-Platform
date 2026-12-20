@@ -19,8 +19,10 @@ const StudentResult = () => {
   const { t } = useTranslation()
   const { resultId } = useParams<{ resultId: string }>()
   const [result, setResult] = useState<any>(null)
+  const [finishReason, setFinishReason] = useState<string | null>(null)
 
   useEffect(() => {
+    setFinishReason(sessionStorage.getItem("finishReason"))
     const cached = sessionStorage.getItem("lastResult")
     if (cached) {
       const parsed = JSON.parse(cached)
@@ -45,6 +47,11 @@ const StudentResult = () => {
   return (
     <div className="min-h-screen gradient-subtle">
       <main className="container mx-auto px-4 py-10 max-w-2xl">
+        {finishReason && (
+          <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-sm px-4 py-3">
+            Test avtomatik yakunlandi: {finishReason}.
+          </div>
+        )}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <Card className="p-8 text-center shadow-elegant gradient-card">
             <div className={`inline-flex h-20 w-20 rounded-full items-center justify-center mb-4 ${passed ? "bg-success/10" : "bg-destructive/10"}`}>
@@ -81,7 +88,7 @@ const StudentResult = () => {
                     return (
                       <div
                         key={i}
-                        className={`text-sm px-3 py-2 rounded-md ${isCorrect ? "bg-green-100 text-green-800 border border-green-300 font-medium"
+                        className={`text-sm px-3 py-2 rounded-md ${isCorrect ? "bg-green-100 text-green-800 border border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700 font-medium"
                           : isSelected ? "bg-destructive/10 text-destructive border border-destructive/30"
                             : "text-muted-foreground"
                           }`}
