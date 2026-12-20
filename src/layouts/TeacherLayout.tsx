@@ -10,6 +10,7 @@ import {
 import { LayoutDashboard, FileText, BarChart3, Settings, LogOut, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LangSwitcher } from "@/components/LangSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const TeacherSidebar = () => {
   const { t } = useTranslation();
@@ -88,6 +89,7 @@ export const TeacherLayout = () => {
               </Link>
             </div>
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <LangSwitcher />
               <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2">
                 <LogOut className="h-4 w-4" />

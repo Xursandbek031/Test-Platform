@@ -1,4 +1,5 @@
 import { LangSwitcher } from "@/components/LangSwitcher"
+import { ThemeToggle } from "@/components/ThemeToggle"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -66,7 +67,7 @@ const TeacherLogin = () => {
         <Link to="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-smooth">
           <ArrowLeft className="h-4 w-4" /> {t("common.back")}
         </Link>
-        <LangSwitcher />
+        <div className="flex items-center gap-1"><ThemeToggle /><LangSwitcher /></div>
       </header>
       <main className="container mx-auto px-6 py-8 max-w-md">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>

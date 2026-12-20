@@ -341,7 +341,7 @@ const TeacherResults = () => {
                         return (
                           <div
                             key={i}
-                            className={`text-sm px-3 py-2 rounded-md ${isCorrect ? "bg-green-100 text-green-800 border border-green-300 font-medium"
+                            className={`text-sm px-3 py-2 rounded-md ${isCorrect ? "bg-green-100 text-green-800 border border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700 font-medium"
                               : isSelected ? "bg-destructive/10 text-destructive border border-destructive/30"
                                 : "text-muted-foreground"
                               }`}

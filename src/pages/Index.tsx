@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { GraduationCap, Users, ArrowRight, BookOpen } from "lucide-react";
 import { LangSwitcher } from "@/components/LangSwitcher";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const Index = () => {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ const Index = () => {
           </div>
           <span className="font-bold text-xl tracking-tight">{t("app.name")}</span>
         </div>
-        <LangSwitcher />
+        <div className="flex items-center gap-1"><ThemeToggle /><LangSwitcher /></div>
       </header>
 
       <main className="container mx-auto px-6 pt-12 pb-24">
